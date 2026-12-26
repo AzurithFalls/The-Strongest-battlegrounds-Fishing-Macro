@@ -1,0 +1,46 @@
+TSB Fishing Macro License
+
+Copyright (c) 2026 Azurith. All rights not given below are reserved.
+
+You may use, copy, change and share this macro for free, as long as you follow
+all of these rules:
+
+1. No profit. You may not make money from this macro or from any changed
+   version of it. For example, you may not:
+   - sell it, rent it, or charge for access, keys, updates or support;
+   - give it out as a perk for payments, donations, boosts or memberships;
+   - put it behind ad links, paid links or surveys;
+   - include it in anything that is sold or paid for;
+   - charge people for running it for them, or sell accounts, items or
+     currency gained with it.
+
+2. Keep the credit on screen. Every copy or changed version you share must
+   show "Made by Azurith" in the macro's main window, where users can easily
+   read it without opening another page. If your version has no window, show
+   the credit where users will see it when they start it.
+
+3. Say what you changed. If you share a changed version, say that it was
+   changed. You may add your own name, for example
+   "Made by Azurith, edited by YourName", but don't make it look as if you
+   made the original or as if Azurith made your version.
+
+4. Keep this license. Include this file with every copy or changed version you
+   share. The same rules apply to everyone who gets it from you, and you may
+   not remove them or replace them with other terms.
+
+If you break any of these rules, your permission to use, change and share the
+macro ends.
+
+For anything these rules don't allow, ask Azurith first. Only written
+permission from Azurith counts.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This license covers the macro only. It does not cover Roblox, The Strongest
+Battlegrounds or AutoHotkey, which belong to their own owners.

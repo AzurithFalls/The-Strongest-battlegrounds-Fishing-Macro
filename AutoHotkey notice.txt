@@ -1,0 +1,6 @@
+The exe contains AutoHotkey 2.0.19, which runs the macro.
+AutoHotkey is not made by the author of this macro. It has its own license, the
+GNU General Public License version 2: see "AutoHotkey license.txt".
+
+AutoHotkey's source code: https://github.com/AutoHotkey/AutoHotkey/tree/v2.0.19
+Website: https://www.autohotkey.com
