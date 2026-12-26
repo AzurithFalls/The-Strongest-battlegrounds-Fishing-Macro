@@ -21,6 +21,34 @@ Windows may warn about an unknown app, because the exe isn't signed. If you'd ra
 2. Press **F6** to start or pause. **F7** quits.
 3. Keep Roblox as the active window. The macro uses your mouse and keyboard while it fishes.
 
+## Installing AutoHotkey (script version only)
+
+The EXE version doesn't need this.
+
+1. Go to [autohotkey.com](https://www.autohotkey.com) and click **Download**.
+2. Choose **v2.0**. Version 1.1 will not work.
+3. Open the downloaded file and click **Install**.
+4. Double-click `tsb-fishing.ahk` to open the macro.
+
+## Discord messages (optional)
+
+Open the **Discord** page in the macro window and fill in these two.
+
+**Webhook link** (where the reports are sent). You need your own server, or permission to manage webhooks in one.
+
+1. On a computer, hover over the channel and click the gear (**Edit Channel**).
+2. Go to **Integrations > Webhooks > New Webhook**.
+3. Click the new webhook, then **Copy Webhook URL**, and paste it into the macro.
+
+Keep this link private: anyone who has it can post in your channel.
+
+**User ID** (who gets pinged)
+
+1. In Discord, open **User Settings > Advanced** and turn on **Developer Mode**.
+2. Right-click your own name and click **Copy User ID**, then paste it into the macro.
+
+Press **Save and send test** to check that it works.
+
 ## What it does
 
 - Casts, reels and recasts by itself, and steps back to the prompt when it gets pushed away
@@ -36,6 +64,10 @@ Windows may warn about an unknown app, because the exe isn't signed. If you'd ra
 - Sleep mode off for long runs
 - Made on a 1920x1080 screen. Other sizes should work but have not been tested
 - Night light, HDR and other colour filters may confuse it
+
+## Known limits
+
+Sorry in advance for any bugs or problems. I don't have any testers right now, but I might add some soon. Until then, your reports are the best way to get things fixed.
 
 ## Help
 
