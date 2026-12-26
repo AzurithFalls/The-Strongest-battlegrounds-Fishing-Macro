@@ -1,3 +1,5 @@
+> [!IMPORTANT]
+> **Please read this whole message before you download or message me.** Most questions are answered here.
 # TSB Fishing Macro
 
 A free fishing macro for **The Strongest Battlegrounds** (Roblox, Windows only). Made by Azurith.
