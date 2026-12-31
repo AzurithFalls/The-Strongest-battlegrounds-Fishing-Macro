@@ -9,7 +9,7 @@
 ;
 ;  F6 = start / pause      F7 = quit
 ;  Stand where the "E - Fish" prompt shows, then press F6.
-;  It sets the camera zoom itself (holds I, then taps O twice).
+;  It sets the camera zoom itself (holds I, then O for a moment).
 ;
 ;  Discord settings are saved in %AppData%\TSB fishing macro, not next to
 ;  this file, so sharing the macro does not share your webhook.
@@ -17,7 +17,7 @@
 
 ; ---------- fishing settings ----------
 ZOOM_IN_MS  := 2000    ; on start: hold I this long to zoom in...
-ZOOM_OUT_TAPS := 2     ; ...then tap O this many times
+ZOOM_OUT_MS := 100     ; ...then hold O this long
 HOLD_E_MS   := 1500    ; how long E is held to cast
 BITE_WAIT   := 20000   ; no "!" for this long -> cast again (2583 bites: none took longer than 12.3 s)
 AFTER_REEL  := 1200    ; wait after a reel ends before looking for the prompt
@@ -47,7 +47,7 @@ BAR_BOX  := {x1: 0.12, y1: 0.18, x2: 0.56, y2: 0.94}
 GOLD_BOX := {x1: 0.86, y1: 0.905, x2: 0.947, y2: 0.965}   ; gingerbread number
 ; --------------------------------------
 
-VERSION := "2.9"
+VERSION := "2.9.1"
 UPDATE_URL := "https://github.com/AzurithFalls/The-Strongest-battlegrounds-Fishing-Macro/releases/latest/download/"      ; the files attached to the latest release (version.txt and the macro), ending in /  (empty = no update check)
 CREDIT := "Made by Azurith"  ; the license requires this to stay visible in the window
 HELP_NAME := "azuriththefallen_."      ; who to DM about issues (shown on the Issues page)
@@ -64,6 +64,7 @@ DllCall("winmm\timeBeginPeriod", "uint", 1)
 running := false, state := "cast", stateUntil := 0, reeling := false, bitten := false
 stepPx := 0.10, sweeps := 0, everSeen := false, presentUntil := 0
 hooked := 0, landed := 0, lost := 0, held := false, hits := 0, hopping := false, wasOut := false, lastHit := -99999
+zoomExtra := 0, zoomFits := false, dry := 0      ; how much further out than normal, whether a fish was caught like that, casts without a bite in a row
 auraMode := false, falseBites := 0, noBites := 0, lineOut := true   ; lineOut = can the line be out? Not known at the start
 castAt := 0, serverAt := 0, nextLook := 0, still := 0
 activeMs := 0, runFrom := 0, lastCatch := 0, quietFrom := 0, nextReport := 0
@@ -173,13 +174,13 @@ Tick() {
         if !running
             return
         Sleep 150
-        loop ZOOM_OUT_TAPS {
-            Send "o"
-            Sleep 150
-        }
+        Send "{o down}"
+        Sleep cfg.zoomOut + zoomExtra * 50 - 30   ; the key delay is the other 30
+        Send "{o up}"
+        Sleep 250
         if AUTO_WALK && !tiltPx                 ; check the camera now, not after a hit
             TiltView(LOOK_FAR), DragView(-60, 0)
-        Log_("zoom set")
+        Log_("zoom set" " (O for " cfg.zoomOut + zoomExtra * 50 " ms)")
         SetState("cast", 600)
     } else if state = "cast" {
         if !StartCast()
@@ -240,7 +241,7 @@ Tick() {
 ; nothing does it search around, always ending where it began, so it can't wander off.
 StartCast() {
     global bitten := false, sweeps, everSeen, knocked
-    static failed := 0
+    static failed := 0, rezoomed := false
     OpenPresent()
     if !running || !WinActive(WIN)
         return false
@@ -289,7 +290,7 @@ StartCast() {
     if p && AUTO_WALK && !IsFishPrompt(p, 12)       ; a snow pile: E would pick up a snowball
         return GoBack()
     if p {
-        everSeen := true, sweeps := 0
+        everSeen := true, sweeps := 0, rezoomed := false
         if StepCloser(p) && HoldE() {
             failed := 0
             return true
@@ -320,6 +321,10 @@ StartCast() {
         return false
     if AUTO_WALK && !everSeen
         return GoBack()
+    if !rezoomed {                      ; too close, the character hides the prompt as well: before walking around, set the camera again
+        rezoomed := true, NoBite(), SetState("zoom", 0)
+        return false
+    }
     Log_("no bite, looking for the prompt nearby")
     for key in ["w", "w", "s", "s", "s", "s", "w", "w"] {
         if !running || !WinActive(WIN)
@@ -518,15 +523,16 @@ WaitPrompt(ms) {
 
 ; Looks for the prompt's key icon: a grey disc (48 px) holding a white key
 ; outline (27 px), on a near-black panel. Roblox draws it at a fixed size.
-FindPrompt() {
+FindPrompt(mid := false) {          ; mid = only around the character, where it is while walking
     WinGetClientPos , , &w, &h, WIN
-    s := Snap(Round(w * 0.12), Round(h * 0.075), Round(w * 0.76), Round(h * 0.78))
+    x0 := Round(w * (mid ? 0.35 : 0.12)), y0 := Round(h * (mid ? 0.35 : 0.075))
+    s := Snap(x0, y0, Round(w * (mid ? 0.3 : 0.76)), Round(h * (mid ? 0.35 : 0.78)))
     found := false, y := 32
     while y < s.h - 60 && !found {
         x := 32
         while x < s.w - 60 {
             if IsDisc(NumGet(s.bits + (y * s.w + x) * 4, "uint")) && (q := IsKeyIcon(s, x, y)) {
-                found := {x: q.x + Round(w * 0.12), y: q.y + Round(h * 0.075)}
+                found := {x: q.x + x0, y: q.y + y0}
                 break
             }
             x += 7
@@ -2373,16 +2379,7 @@ WalkOnce(began, end) {
                 skipUntil := A_TickCount + 700      ; a snow pile: walk on
             else if p && A_TickCount > skipUntil {
                 Send "{w up}"
-                Sleep 350
-                if FindPrompt() {
-                    ok := true
-                    break
-                }
-                Send "{s down}"             ; walked just past it
-                Sleep 120
-                Send "{s up}"
-                Sleep 350
-                if FindPrompt() {
+                if BackToPrompt() {
                     ok := true
                     break
                 }
@@ -2514,6 +2511,8 @@ WalkOnce(began, end) {
                     print := ViewPrint(), printAt := A_TickCount
                 }
                 Send "{w up}"
+                if A_TickCount < until_
+                    BackToPrompt()
                 skipUntil := 0, nearN := 0, closest := 99, closerAt := A_TickCount    ; that walk doesn't count as getting no closer
                 continue
             }
@@ -2689,10 +2688,27 @@ WalkUntilPrompt(ms, skip := 0) {
     Send "{w down}"
     while CanWalk() && A_TickCount < until_ && !there {
         Sleep 20
-        there := A_TickCount > skip && FindPrompt()
+        there := A_TickCount > skip && FindPrompt(Mod(A_Index, 8) != 0)
     }
     Send "{w up}"
+    if there
+        BackToPrompt()
     return there
+}
+; The prompt only shows on a small spot, so it is often past it by the time it stops. Small
+; steps back then, until the prompt shows again.
+BackToPrompt() {
+    Sleep 200
+    loop 7 {
+        if FindPrompt()
+            return true
+        if A_Index = 7 || !CanWalk()
+            return false
+        Send "{s down}"
+        Sleep 50
+        Send "{s up}"
+        Sleep 250
+    }
 }
 StandOnIce(ms := 14000) {
     end := A_TickCount + ms, side := 1, seen := 0, stuck := 0, told := false, wrong := 0, skip := 0
@@ -3586,6 +3602,9 @@ RedMark() {
     return n >= MinRed() ? n : SolidRed()     ; close up, the mark is higher than that
 }
 CheckBite(real) {
+    global zoomFits, dry := 0
+    if real
+        zoomFits := true
     global auraMode, falseBites, noBites := 0
     falseBites := real ? 0 : falseBites + 1
     if falseBites >= 2 && !auraMode {
@@ -3595,6 +3614,13 @@ CheckBite(real) {
 }
 ; Nothing for two whole casts: back to the normal check, in case that one missed them.
 NoBite() {
+    ; Too close, big hair or a hat hides the "!", or it is above the screen: a bit further out each time.
+    ; Once fish were caught like this, only after three casts without a bite.
+    global zoomExtra, dry
+    if ++dry >= (zoomFits ? 3 : 1) {
+        dry := 0, zoomExtra := zoomExtra >= 5 ? 0 : zoomExtra + 1
+        Log_("no bite seen, camera " (zoomExtra ? "a bit further out" : "back to the normal distance"))
+    }
     global auraMode, falseBites, noBites
     if auraMode && ++noBites >= 2 {
         auraMode := false, falseBites := 0, noBites := 0
@@ -4539,24 +4565,25 @@ Tuning() => [
     {key: "holdE", normal: HOLD_E_MS, min: 500, max: 4000, step: 100, name: "Throw the rod: press E for", tip: "Go up if it sometimes stands there without casting."},
     {key: "biteWait", normal: BITE_WAIT, min: 14000, max: 90000, step: 2000, name: "No fish yet: throw again after", tip: "Fish usually bite within 12 seconds."},
     {key: "rest", normal: AFTER_REEL, min: 600, max: 5000, step: 200, name: "Break between two fish", tip: "Go up if your game needs longer until you can fish again."},
-    {key: "lead", normal: Round(LOOKAHEAD * 1000), min: 100, max: 600, step: 20, name: "Reeling: think ahead by", tip: "Go up if the zone shoots past the fish, down if it trails behind."}
+    {key: "lead", normal: Round(LOOKAHEAD * 1000), min: 100, max: 600, step: 20, name: "Reeling: think ahead by", tip: "Go up if the zone shoots past the fish, down if it trails behind."},
+    {key: "zoomOut", normal: ZOOM_OUT_MS, min: 50, max: 2000, step: 50, name: "Camera: zoom out for", tip: "Go up if your hair or hat covers the red ! above your head."}
 ]
 BuildTuning(g, p) {
     g.SetFont("s9 c98A0AE")
     Put(p, "Text", "x16 y58 w408 h34", "The normal values work for most people. Change one at a time, and only if something goes wrong.")
     ui.tune := Map()
     for i, k in Tuning() {
-        y := 104 + (i - 1) * 62
+        y := 98 + (i - 1) * 53
         g.SetFont("s10 cE6E8EC")
         Put(p, "Text", "x16 y" y " w260 h20", k.name)
         g.SetFont("s9 c98A0AE")
-        Put(p, "Text", "x16 y" y + 21 " w262 h32", k.tip)
+        Put(p, "Text", "x16 y" y + 19 " w262 h32", k.tip)
         g.SetFont("s10 cE6E8EC")
         Button_(g, 284, y + 4, 32, 30, "-", TuneBy.Bind(k, -1), "2A2F3A", p)
         ui.tune[k.key] := Put(p, "Text", "x320 y" y + 4 " w68 h30 +0x200 Center Background1D212A", TuneText(k))
         Button_(g, 392, y + 4, 32, 30, "+", TuneBy.Bind(k, 1), "2A2F3A", p)
     }
-    Button_(g, 16, 360, 200, 32, "Back to the normal values", TuneReset, "2A2F3A", p)
+    Button_(g, 16, 368, 200, 32, "Back to the normal values", TuneReset, "2A2F3A", p)
     g.SetFont("s9 c98A0AE")
     Put(p, "Text", "x16 y412 w408 h18", "UPDATES")
     g.SetFont("s10 cE6E8EC")
